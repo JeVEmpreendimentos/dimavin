@@ -438,6 +438,27 @@ textarea{resize:vertical;min-height:60px}
 }
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
 </style>
+<style>#vp-map{height:min(62vh,640px);min-height:360px;border:1px solid var(--border2);border-radius:var(--radius-sm);background:#eef1f5;z-index:0}
+#vp-map.des{cursor:crosshair}
+.vp-campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.vp-barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.vp-grupo{display:inline-flex;border:1px solid var(--border2);border-radius:var(--radius-sm);overflow:hidden}
+.vp-grupo button{display:inline-flex;align-items:center;gap:7px;border:0;border-right:1px solid var(--border2);background:var(--bg2);color:var(--text);font:inherit;font-size:12px;padding:8px 12px;cursor:pointer;white-space:nowrap}
+.vp-grupo button:last-child{border-right:0}
+.vp-grupo button.on{background:var(--blue-bg);color:var(--blue);font-weight:700;box-shadow:inset 0 -2px 0 var(--blue)}
+.vp-cor{display:inline-block;width:14px;height:14px;border-radius:3px;flex:none}
+.vp-busca{display:flex;gap:6px;margin-left:auto;flex:0 1 270px}.vp-busca input{min-width:0}
+.vp-des{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--blue-bg);border-radius:var(--radius-sm);padding:8px 10px;margin-bottom:10px;font-size:12px}.vp-des input{width:220px}
+.vp-aviso{font-size:12px;color:var(--text2);min-height:18px;margin-bottom:6px}
+.vp-aviso.erro{color:var(--red)}
+.vp-tb{width:100%;border-collapse:collapse}.vp-tb td,.vp-tb th{vertical-align:middle}
+.vp-tb .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vp-tb input[type=number]{width:84px;text-align:right}.vp-tb input[type=checkbox]{width:18px;height:18px;padding:0}
+.vp-tb .o{min-width:230px}.vp-tb tr.of .o input{opacity:.55}
+.vp-ck{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:12px;cursor:pointer}
+.vp-vazio{padding:16px;text-align:center;color:var(--text2);font-size:12px}
+@media (max-width:760px){.vp-busca{margin-left:0;flex:1 1 100%}.vp-grupo{flex-wrap:wrap}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -497,6 +518,7 @@ textarea{resize:vertical;min-height:60px}
   <div class="ni" id="n-falacg" onclick="go('falacg')"><i class="ti ti-headset"></i>Fala CG<span class="nbadge" id="badge-fcg">0</span></div>
   <div class="ni" id="n-oficios" onclick="go('oficios')"><i class="ti ti-mail"></i>Ofícios<span class="nbadge" id="badge-ofc">0</span></div>
   <div class="ni" id="n-prog" onclick="go('prog')"><i class="ti ti-calendar-event"></i>Programação</div>
+  <div class="ni" id="n-vias" onclick="go('vias')"><i class="ti ti-map-2"></i>Mapa de Vias</div>
   <div class="ni" id="n-mapa" onclick="go('mapa');mapaInit()"><i class="ti ti-map-pin"></i>Mapa de Demandas</div>
   
   <div class="ni" id="n-dpop" onclick="go('dpop')"><i class="ti ti-map-2"></i>Dados Populacionais</div><div class="ni" id="n-pracas" onclick="go('pracas');pracasInit()"><i class="ti ti-plant-2"></i>Praças</div>
@@ -2356,6 +2378,71 @@ textarea{resize:vertical;min-height:60px}
 </div>
 
 <!-- ── MAPA DE DEMANDAS ── -->
+<!-- ── MAPA DE VIAS (programação pintada) ── -->
+<div class="pg" id="pg-vias">
+  <div class="pt">Mapa de Vias</div>
+  <div class="ps">Programação das vias não pavimentadas pintada no mapa · DIMAVIN</div>
+  <div class="tabs">
+    <div class="tab on" id="vp-tab-ed" onclick="vpAba('ed')">Montar mapa</div>
+    <div class="tab" id="vp-tab-ls" onclick="vpAba('ls')">Mapas salvos</div>
+  </div>
+  <div id="vp-ed">
+    <div class="fcard">
+      <div class="fhead"><i class="ti ti-map-pin"></i><span id="vp-titulo-form">Novo mapa</span></div>
+      <div class="vp-campos">
+        <div class="fg"><label for="vp-regiao">Região *</label><select id="vp-regiao"><option value="">Selecione...</option><option>Anhanduizinho</option><option>Bandeira</option><option>Centro</option><option>Imbirussu</option><option>Lagoa</option><option>Prosa</option><option>Segredo</option></select></div>
+        <div class="fg"><label for="vp-setor">Setor *</label><input id="vp-setor" maxlength="40" placeholder="Ex: 1"></div>
+        <div class="fg"><label for="vp-bairro">Bairro / loteamento</label><input id="vp-bairro" maxlength="80" placeholder="Ex: Jardim Columbia"></div>
+        <div class="fg"><label for="vp-data">Data</label><input type="date" id="vp-data"></div>
+        <div class="fg"><label for="vp-equipe">Equipe</label><select id="vp-equipe" data-dim-eq><option value="">A definir</option></select></div>
+      </div>
+    </div>
+    <div class="fcard">
+      <div class="vp-barra">
+        <div class="vp-grupo" role="group" aria-label="Cor">
+          <button type="button" class="vp-f on" data-f="m" onclick="vpFerr('m')"><i class="vp-cor" style="background:#F28C1B"></i>Com material</button>
+          <button type="button" class="vp-f" data-f="r" onclick="vpFerr('r')"><i class="vp-cor" style="background:#2E9E4F"></i>Só reconformação</button>
+          <button type="button" class="vp-f" data-f="x" onclick="vpFerr('x')"><i class="ti ti-eraser"></i>Apagar</button>
+        </div>
+        <div class="vp-grupo" role="group" aria-label="Alcance do clique">
+          <button type="button" class="vp-a on" data-a="t" onclick="vpAlc('t')">Uma quadra</button>
+          <button type="button" class="vp-a" data-a="r" onclick="vpAlc('r')">Rua inteira na tela</button>
+        </div>
+        <button type="button" class="btn" id="vp-des" onclick="vpDesenhar()"><i class="ti ti-pencil"></i>Desenhar via que falta</button>
+        <div class="vp-busca"><input id="vp-ir" list="vp-ir-l" aria-label="Ir para bairro ou rua" placeholder="Ir para bairro ou rua" onkeydown="if(event.key==='Enter')vpIr()"><datalist id="vp-ir-l"></datalist><button type="button" class="btn" onclick="vpIr()">Ir</button></div>
+      </div>
+      <div id="vp-des-box" class="vp-des" style="display:none">
+        <span>Clique no mapa ponto a ponto, do começo ao fim da via.</span>
+        <input id="vp-des-nome" maxlength="80" aria-label="Nome da via" placeholder="Nome da via">
+        <button type="button" class="btn bp" onclick="vpDesOk()">Concluir via</button><button type="button" class="btn" onclick="vpDesCancela()">Cancelar</button>
+      </div>
+      <div id="vp-aviso" class="vp-aviso" role="status"></div>
+      <div id="vp-map"></div>
+    </div>
+    <div class="fcard">
+      <div class="fhead"><i class="ti ti-road"></i>Ruas da programação</div>
+      <div id="vp-lista"></div>
+      <div class="fg" style="margin-top:12px"><label for="vp-obs">Observação geral do mapa</label><textarea id="vp-obs" rows="2" maxlength="600"></textarea></div>
+      <div class="brow">
+        <button type="button" class="btn bp" id="vp-salvar" onclick="vpSalvar()"><i class="ti ti-device-floppy"></i>Salvar mapa</button>
+        <button type="button" class="btn" onclick="vpImprimir()"><i class="ti ti-printer"></i>Imprimir</button>
+        <button type="button" class="btn" onclick="vpNovo(true)"><i class="ti ti-plus"></i>Novo mapa</button>
+        <span id="vp-msg" role="status" style="font-size:12px"></span>
+      </div>
+    </div>
+  </div>
+  <div id="vp-ls" style="display:none"><div class="fcard"><div class="fhead"><i class="ti ti-list"></i>Mapas salvos</div><div class="tw" id="vp-salvos"></div></div></div>
+</div>
+<div id="vp-print-modal" class="modal-overlay" style="display:none;padding:16px;overflow:auto;align-items:flex-start" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:#fff;width:297mm;max-width:100%;border-radius:6px;margin:0 auto;color:#000">
+    <div class="no-print" style="position:sticky;top:0;z-index:2;background:#f5f5f5;border-bottom:1px solid #ddd;padding:10px 14px;display:flex;gap:8px">
+      <button type="button" class="btn bp" onclick="_printDocIframe('vp-print','size:A4 landscape;margin:8mm')"><i class="ti ti-printer"></i>Imprimir / PDF</button>
+      <button type="button" class="btn" onclick="document.getElementById('vp-print-modal').style.display='none'"><i class="ti ti-x"></i>Fechar</button>
+    </div>
+    <div id="vp-print" style="padding:8mm;background:#fff;overflow-x:auto"></div>
+  </div>
+</div>
+
 <div class="pg" id="pg-mapa">
   <div class="pt">Mapa de Demandas</div>
   <div class="ps">Visualização geográfica de Fala CG · Ofícios · Programação · Campo Grande – MS</div>
@@ -3902,14 +3989,233 @@ async function paSalvar(){
   }catch(e){m.textContent='Não foi possível concluir: '+e.message;}
 }
 
+// o quadro 'Em aberto por equipe' pertence à página Programação
+document.addEventListener('DOMContentLoaded',function(){var p=document.getElementById('pg-prog'),q=document.getElementById('prog-aberto');if(p&&q&&!p.contains(q))p.appendChild(q);});
+
+/* ══════════ MAPA DE VIAS (programação pintada) ══════════
+   Trecho pintado: {k,n,t:'m'|'r',g:[[lat,lng]],e:metros}. Dados por rua: chave "nome|tipo". 'etapas' fica reservado para as próximas etapas do serviço. */
+var VP={map:null,rede:{},cel:{},seg:{},base:null,pint:null,des:null,ferr:'m',alc:'t',tre:[],ruas:{},id:null,sujo:false,carregando:0};
+var VP_COR={m:'#F28C1B',r:'#2E9E4F'}, VP_TIPO={m:'Com material',r:'Só reconformação'}, VP_M3=12, VP_CEL=0.02, VP_ZOOM=15;
+function vpN(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();}
+function vpEl(i){return document.getElementById(i);}
+function vpFmt(v,d){return Number(v||0).toLocaleString('pt-BR',{maximumFractionDigits:d||0});}
+function vpAviso(t,erro){var e=vpEl('vp-aviso');e.textContent=t||'';e.classList.toggle('erro',!!erro);}
+function vpDist(a,b){var r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r),y=(b[0]-a[0])*r;return Math.sqrt(x*x+y*y)*6371008;}
+function vpComp(g){var s=0;for(var i=1;i<g.length;i++)s+=vpDist(g[i-1],g[i]);return s;}
+function vpAba(a){vpEl('vp-ed').style.display=a==='ed'?'':'none';vpEl('vp-ls').style.display=a==='ls'?'':'none';vpEl('vp-tab-ed').classList.toggle('on',a==='ed');vpEl('vp-tab-ls').classList.toggle('on',a==='ls');if(a==='ls')vpSalvos();else if(VP.map)setTimeout(function(){VP.map.invalidateSize();},50);}
+async function vpInit(){
+  if(!vpEl('vp-ir-l').children.length) vpEl('vp-ir-l').innerHTML=Object.keys(BAIRROS_GEO).sort().map(function(b){return '<option value="'+_prcEsc(b)+'">';}).join('');
+  if(!vpEl('vp-data').value&&!VP.id) vpEl('vp-data').value=_vpHoje();
+  if(VP.map){setTimeout(function(){VP.map.invalidateSize();},50);return;}
+  vpLista();
+  try{
+    if(!vpEl('leaflet-css')){var l=document.createElement('link');l.id='leaflet-css';l.rel='stylesheet';l.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(l);}
+    if(!window.L) await _loadScriptOnce('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js');
+  }catch(e){vpAviso('Não foi possível carregar o mapa. Verifique a internet e abra o módulo de novo.',true);return;}
+  if(VP.map)return;
+  var cv=L.canvas({tolerance:9,padding:.3});
+  VP.map=L.map('vp-map',{center:[-20.4628,-54.6181],zoom:12,renderer:cv,preferCanvas:true,doubleClickZoom:false});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://openstreetmap.org">OpenStreetMap</a>',maxZoom:19}).addTo(VP.map);
+  VP.base=L.layerGroup().addTo(VP.map);VP.pint=L.layerGroup().addTo(VP.map);VP.desl=L.layerGroup().addTo(VP.map);
+  VP.map.on('moveend',function(){vpRede();});
+  VP.map.on('click',function(e){if(VP.des){VP.des.push([+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)]);vpDesPinta();}});
+  if(VP.tre.length)vpEnquadra(); else vpRede();
+  vpPinta();
+}
+function _vpHoje(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+/* ── malha de ruas: vem do OpenStreetMap uma vez por quadrante e fica guardada no banco ── */
+function vpCels(b){var o=[];for(var y=Math.floor(b.getSouth()/VP_CEL);y<=Math.floor(b.getNorth()/VP_CEL);y++)for(var x=Math.floor(b.getWest()/VP_CEL);x<=Math.floor(b.getEast()/VP_CEL);x++)o.push(y+'_'+x);return o;}
+async function vpCelula(c){
+  if(VP.cel[c])return VP.cel[c];
+  return VP.cel[c]=(async function(){
+    try{
+      var vias=null;
+      var r=await (await cloudRequest('dimavin_registros?store=eq.vias_base&data->>cel=eq.'+encodeURIComponent(c)+'&select=data&limit=1')).json();
+      if(r.length)vias=r[0].data.vias;
+      if(!vias){
+        var p=c.split('_').map(Number),bb=[p[0]*VP_CEL,p[1]*VP_CEL,(p[0]+1)*VP_CEL,(p[1]+1)*VP_CEL].map(function(v){return v.toFixed(5);}).join(',');
+        var q='[out:json][timeout:25];way["highway"~"^(trunk|primary|secondary|tertiary|unclassified|residential|living_street|road|track)(_link)?$"]('+bb+');out geom;',res=null;
+        for(var i=0;i<3&&!(res&&res.ok);i++){ if(i)await new Promise(function(k){setTimeout(k,2500*i);}); res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)}).catch(function(){return null;}); }
+        if(!res||!res.ok)throw new Error('malha');
+        var j=await res.json(); if(j.remark&&!j.elements.length)throw new Error('malha');
+        vias=j.elements.filter(function(w){return w.nodes&&w.geometry;}).map(function(w){return {i:w.id,n:(w.tags&&w.tags.name)||'',s:(w.tags&&w.tags.surface)||'',d:w.nodes,g:w.geometry.map(function(g){return [+g.lat.toFixed(6),+g.lon.toFixed(6)];})};});
+        cloudRequest('dimavin_registros',{method:'POST',body:JSON.stringify({store:'vias_base',data:{cel:c,vias:vias,_ts:Date.now()}})}).catch(function(){});
+      }
+      vias.forEach(function(w){VP.rede[w.i]=w;});
+      return true;
+    }catch(e){delete VP.cel[c];throw e;}
+  })();
+}
+async function vpRede(){
+  if(!VP.map)return;
+  if(VP.map.getZoom()<VP_ZOOM){VP.base.clearLayers();vpAviso('Aproxime o mapa, ou use "Ir para bairro ou rua", para as ruas ficarem clicáveis.');return;}
+  var n=++VP.carregando;vpAviso('Carregando as ruas desta área...');
+  try{ await Promise.all(vpCels(VP.map.getBounds()).map(vpCelula)); }
+  catch(e){ if(n===VP.carregando){vpSegs();vpAviso('Não foi possível carregar todas as ruas agora. Mova o mapa para tentar de novo ou use "Desenhar via que falta".',true);} return; }
+  if(n!==VP.carregando)return;
+  vpSegs();vpAviso('Escolha a cor e clique nas ruas.');
+}
+function vpSegs(){
+  var uso={},ws=Object.values(VP.rede);
+  ws.forEach(function(w){w.d.forEach(function(d,i){uso[d]=(uso[d]||0)+((i===0||i===w.d.length-1)?2:1);});});
+  VP.seg={};
+  ws.forEach(function(w){var a=0;for(var i=1;i<w.d.length;i++)if(uso[w.d[i]]>1||i===w.d.length-1){
+    var g=w.g.slice(a,i+1),A=w.d[a],B=w.d[i],k=(A<B?A+'-'+B:B+'-'+A)+(A===B?'-'+w.i:'');VP.seg[k]={k:k,n:w.n||'Via sem nome',a:A,b:B,g:g,e:vpComp(g)};a=i;}});
+  VP.base.clearLayers();
+  var bb=VP.map.getBounds().pad(.3);
+  Object.values(VP.seg).forEach(function(s){
+    if(!bb.intersects(L.latLngBounds(s.g)))return;
+    L.polyline(s.g,{color:'#1F5FA8',weight:5,opacity:.28}).bindTooltip(_prcEsc(s.n),{sticky:true}).on('click',function(e){if(VP.des)return;L.DomEvent.stop(e);vpClique(s);}).addTo(VP.base);
+  });
+  vpPinta();
+}
+function vpFerr(f){VP.ferr=f;document.querySelectorAll('.vp-f').forEach(function(b){b.classList.toggle('on',b.dataset.f===f);});}
+function vpAlc(a){VP.alc=a;document.querySelectorAll('.vp-a').forEach(function(b){b.classList.toggle('on',b.dataset.a===a);});}
+function vpClique(s){
+  var alvo=[s];
+  if(VP.alc==='r'&&s.n!=='Via sem nome'){var bb=VP.map.getBounds();alvo=Object.values(VP.seg).filter(function(x){return x.n===s.n&&bb.intersects(L.latLngBounds(x.g));});}
+  else Object.values(VP.seg).forEach(function(x){if(x!==s&&x.n===s.n&&x.e<20&&[s.a,s.b].some(function(p){return p===x.a||p===x.b;}))alvo.push(x);}); // emendas curtas de cruzamento
+  vpAplica(alvo);
+}
+function vpAplica(alvo){
+  var ks={};alvo.forEach(function(x){ks[x.k]=1;});
+  VP.tre=VP.tre.filter(function(t){return !ks[t.k];});
+  if(VP.ferr!=='x')alvo.forEach(function(x){VP.tre.push({k:x.k,n:x.n,t:VP.ferr,g:x.g,e:Math.round(x.e)});});
+  VP.sujo=true;vpPinta();vpLista();
+}
+function vpPinta(){
+  if(!VP.map)return;VP.pint.clearLayers();
+  VP.tre.forEach(function(t){L.polyline(t.g,{color:VP_COR[t.t],weight:9,opacity:.85}).bindTooltip(_prcEsc(t.n)+' · '+VP_TIPO[t.t],{sticky:true}).on('click',function(e){if(VP.des)return;L.DomEvent.stop(e);vpClique(VP.seg[t.k]||{k:t.k,n:t.n,g:t.g,e:t.e});}).addTo(VP.pint);});
+}
+function vpEnquadra(){if(VP.map&&VP.tre.length)VP.map.fitBounds(L.latLngBounds([].concat.apply([],VP.tre.map(function(t){return t.g;}))).pad(.15),{maxZoom:17});}
+function vpIr(){
+  var q=vpN(vpEl('vp-ir').value);if(!q||!VP.map)return;
+  var b=Object.keys(BAIRROS_GEO).find(function(x){return vpN(x)===q;}),p=null,z=16;
+  if(b){p=_mapaCentroid(b);z=15;}
+  if(!p){var c=q.replace(/^(rua|r\.?|avenida|av\.?|travessa|tv\.?|trav\.?)\s+/,''),ks=Object.keys(STREET_LU),k=ks.find(function(x){return vpN(x)===c;})||ks.find(function(x){return vpN(x).indexOf(c)>=0;});
+    if(k){p=STREET_LU[k];}else{var w=Object.values(VP.rede).find(function(x){return vpN(x.n).indexOf(c)>=0;});if(w)p=w.g[0];}}
+  if(!p){vpAviso('Não encontrei "'+vpEl('vp-ir').value+'". Tente outro nome ou arraste o mapa.',true);return;}
+  VP.map.setView(p[0]<-40?[p[1],p[0]]:[p[0],p[1]],z);
+}
+/* ── via que não existe no mapa ── */
+function vpDesenhar(){if(!VP.map)return;VP.des=[];vpEl('vp-des-box').style.display='flex';vpEl('vp-map').classList.add('des');if(VP.ferr==='x')vpFerr('m');}
+function vpDesPinta(){VP.desl.clearLayers();if(!VP.des)return;VP.des.forEach(function(p){L.circleMarker(p,{radius:4,color:VP_COR[VP.ferr]||'#333'}).addTo(VP.desl);});if(VP.des.length>1)L.polyline(VP.des,{color:VP_COR[VP.ferr]||'#333',weight:6,dashArray:'8 6'}).addTo(VP.desl);}
+function vpDesCancela(){VP.des=null;VP.desl.clearLayers();vpEl('vp-des-box').style.display='none';vpEl('vp-des-nome').value='';vpEl('vp-map').classList.remove('des');}
+function vpDesOk(){
+  var n=vpEl('vp-des-nome').value.trim();
+  if(!VP.des||VP.des.length<2){vpAviso('Marque pelo menos 2 pontos no mapa.',true);return;}
+  if(!n){vpAviso('Informe o nome da via.',true);return;}
+  var g=VP.des;if(VP.ferr==='x')vpFerr('m');vpAplica([{k:'d'+Date.now(),n:n,g:g,e:vpComp(g)}]);vpDesCancela();vpAviso('Via acrescentada.');
+}
+/* ── lista por rua ── */
+function vpGrupos(tre,ruas){
+  var o={};tre.forEach(function(t){var c=t.n+'|'+t.t;(o[c]=o[c]||{c:c,n:t.n,t:t.t,e:0,tre:[]}).tre.push(t);o[c].e+=t.e;});
+  return Object.values(o).map(function(g){return Object.assign({v:0,obs:'',on:true},ruas[g.c]||{},g);}).sort(function(a,b){return a.t===b.t?a.n.localeCompare(b.n,'pt'):(a.t==='m'?-1:1);});
+}
+function vpTot(gs){var t={em:0,er:0,v:0};gs.forEach(function(g){if(g.t==='m'){t.em+=g.e;t.v+=+g.v||0;}else t.er+=g.e;});return t;}
+function vpTotTxt(gs){var t=vpTot(gs);return '<b>'+vpFmt(t.v)+'</b> viagens · <b>'+vpFmt(t.v*VP_M3)+' m³</b> · com material: '+vpFmt(t.em)+' m · só reconformação: '+vpFmt(t.er)+' m';}
+function vpLista(){
+  var gs=vpGrupos(VP.tre,VP.ruas),box=vpEl('vp-lista');
+  if(!gs.length){box.innerHTML='<div class="vp-vazio">Nenhuma rua pintada. Escolha a cor e clique nas ruas do mapa.</div>';return;}
+  box.innerHTML='<div class="tw"><table class="vp-tb"><thead><tr><th>Rua</th><th>Serviço</th><th class="n">Extensão</th><th class="n">Viagens</th><th class="n">Material</th><th>Observação</th><th></th><th></th></tr></thead><tbody>'
+  +gs.map(function(g){var c=_prcEsc(g.c),nm=_prcEsc(g.n);return '<tr data-c="'+c+'"'+(g.on?'':' class="of"')+'><td><b>'+nm+'</b></td><td><span class="vp-ck" style="cursor:default"><i class="vp-cor" style="background:'+VP_COR[g.t]+'"></i>'+VP_TIPO[g.t]+'</span></td><td class="n">'+vpFmt(g.e)+' m</td>'
+    +(g.t==='m'?'<td class="n"><input type="number" min="0" step="1" inputmode="numeric" data-p="v" aria-label="Viagens em '+nm+'" value="'+(g.v||'')+'"></td><td class="n" data-m3>'+vpFmt((+g.v||0)*VP_M3)+' m³</td>':'<td class="n">—</td><td class="n">—</td>')
+    +'<td class="o"><input data-p="obs" maxlength="200" aria-label="Observação de '+nm+'" value="'+_prcEsc(g.obs)+'"></td><td><label class="vp-ck"><input type="checkbox" data-p="on"'+(g.on?' checked':'')+'>Mostrar</label></td>'
+    +'<td><button type="button" class="btn" style="padding:4px 8px;color:var(--red)" data-del aria-label="Tirar '+nm+'" title="Tirar do mapa"><i class="ti ti-trash"></i></button></td></tr>';}).join('')
+  +'</tbody></table></div><div id="vp-tot" style="font-size:13px;margin-top:10px">'+vpTotTxt(gs)+'</div><div style="font-size:11px;color:var(--text2);margin-top:3px">1 viagem = '+VP_M3+' m³. Observação com "Mostrar" desligado fica guardada, mas não sai na impressão.</div>';
+}
+document.addEventListener('input',function(e){
+  var i=e.target,tr=i.closest&&i.closest('#vp-lista tr[data-c]');if(!tr||!i.dataset.p)return;
+  var r=VP.ruas[tr.dataset.c]=VP.ruas[tr.dataset.c]||{v:0,obs:'',on:true};
+  if(i.dataset.p==='v'){r.v=Math.max(0,Math.round(+i.value||0));tr.querySelector('[data-m3]').textContent=vpFmt(r.v*VP_M3)+' m³';}
+  else if(i.dataset.p==='obs')r.obs=i.value; else {r.on=i.checked;tr.classList.toggle('of',!r.on);}
+  VP.sujo=true;vpEl('vp-tot').innerHTML=vpTotTxt(vpGrupos(VP.tre,VP.ruas));
+});
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('#vp-lista [data-del]');if(!b)return;var c=b.closest('tr').dataset.c;
+  VP.tre=VP.tre.filter(function(t){return t.n+'|'+t.t!==c;});VP.sujo=true;vpPinta();vpLista();
+});
+/* ── salvar / abrir ── */
+function vpTitulo(r){return 'REGIÃO '+String(r.regiao||'').toUpperCase()+' – SETOR '+String(r.setor||'').toUpperCase();}
+function vpColeta(){
+  var gs=vpGrupos(VP.tre,VP.ruas),ruas={},t=vpTot(gs);gs.forEach(function(g){ruas[g.c]={v:g.t==='m'?+g.v||0:0,obs:String(g.obs||'').trim(),on:!!g.on};});
+  return {regiao:vpEl('vp-regiao').value,setor:vpEl('vp-setor').value.trim(),bairro:vpEl('vp-bairro').value.trim(),data:vpEl('vp-data').value,equipe:vpEl('vp-equipe').value,obs:vpEl('vp-obs').value.trim(),trechos:VP.tre,ruas:ruas,viagens:t.v,m3:t.v*VP_M3,ext_material:t.em,ext_reconf:t.er};
+}
+function vpMsg(t,erro){var m=vpEl('vp-msg');m.textContent=t;m.style.color=erro?'var(--red)':'var(--green)';}
+async function vpSalvar(){
+  var d=vpColeta();
+  if(!d.regiao||!d.setor){vpMsg('Informe a região e o setor.',true);return;}
+  if(!d.trechos.length){vpMsg('Pinte pelo menos uma rua.',true);return;}
+  var b=vpEl('vp-salvar');b.disabled=true;
+  try{ if(VP.id)await dbPut('prog_vias',Object.assign({},VP.rec,d,{id:VP.id})); else VP.id=await dbAdd('prog_vias',Object.assign({etapas:[]},d));
+    VP.rec=Object.assign({etapas:[]},VP.rec,d);VP.sujo=false;vpEl('vp-titulo-form').textContent='Editando: '+vpTitulo(d);vpMsg('Mapa salvo.');
+  }catch(e){vpMsg('Não foi possível salvar: '+e.message,true);} b.disabled=false;
+}
+function vpPreenche(r){['regiao','setor','bairro','data','obs'].forEach(function(k){vpEl('vp-'+k).value=r[k]||'';});var s=vpEl('vp-equipe');if(r.equipe&&![].some.call(s.options,function(o){return o.value===r.equipe;}))s.add(new Option(r.equipe,r.equipe));s.value=r.equipe||'';}
+function vpNovo(perg){
+  if(perg&&VP.sujo&&!confirm('Há alterações não salvas neste mapa. Começar um novo mesmo assim?'))return;
+  VP.id=null;VP.rec=null;VP.tre=[];VP.ruas={};VP.sujo=false;vpPreenche({data:_vpHoje()});vpEl('vp-titulo-form').textContent='Novo mapa';vpMsg('');vpPinta();vpLista();
+}
+async function vpAbrir(id,copia){
+  if(VP.sujo&&!confirm('Há alterações não salvas no mapa aberto. Abrir outro mesmo assim?'))return;
+  var r=await dbGet('prog_vias',id);if(!r)return;
+  VP.id=copia?null:r.id;VP.rec=copia?null:r;VP.tre=(r.trechos||[]).slice();VP.ruas=JSON.parse(JSON.stringify(r.ruas||{}));VP.sujo=!!copia;
+  vpPreenche(copia?Object.assign({},r,{data:_vpHoje()}):r);vpEl('vp-titulo-form').textContent=copia?'Novo mapa (cópia de '+vpTitulo(r)+')':'Editando: '+vpTitulo(r);vpMsg('');
+  vpAba('ed');vpLista();setTimeout(function(){if(VP.map){VP.map.invalidateSize();vpPinta();vpEnquadra();}},80);
+}
+async function vpExcluir(id){if(!confirm('Excluir este mapa?'))return;try{await dbDelete('prog_vias',id);if(String(VP.id)===String(id)){VP.sujo=false;vpNovo();}vpSalvos();}catch(e){alert('Não foi possível excluir: '+e.message);}}
+async function vpSalvos(){
+  var box=vpEl('vp-salvos'),a;try{cacheInvalidate('prog_vias');a=(await dbGetAll('prog_vias')).slice();}catch(e){box.innerHTML='<div class="vp-vazio">Não foi possível carregar: '+_prcEsc(e.message)+'</div>';return;}
+  if(!a.length){box.innerHTML='<div class="vp-vazio">Nenhum mapa salvo ainda.</div>';return;}
+  a.sort(function(x,y){return String(y.data||'').localeCompare(String(x.data||''))||y.id-x.id;});
+  box.innerHTML='<table class="vp-tb"><thead><tr><th>Data</th><th>Mapa</th><th>Bairro</th><th>Equipe</th><th class="n">Viagens</th><th class="n">Material</th><th></th></tr></thead><tbody>'+a.map(function(r){var i=+r.id;return '<tr><td>'+(r.data?_prcEsc(fmtDataBR(r.data)):'—')+'</td><td><b>'+_prcEsc(vpTitulo(r))+'</b></td><td>'+_prcEsc(r.bairro||'—')+'</td><td>'+_prcEsc(r.equipe||'A definir')+'</td><td class="n">'+vpFmt(r.viagens)+'</td><td class="n">'+vpFmt(r.m3)+' m³</td><td style="white-space:nowrap;text-align:right"><button type="button" class="btn" onclick="vpAbrir('+i+')">Abrir</button> <button type="button" class="btn" onclick="vpAbrir('+i+',true)">Copiar</button> <button type="button" class="btn" style="color:var(--red)" onclick="vpExcluir('+i+')">Excluir</button></td></tr>';}).join('')+'</tbody></table>';
+}
+/* ── impressão: planta desenhada, sem depender das imagens do mapa ── */
+function vpSVG(d,gs){
+  var W=1060,H=560,pts=[].concat.apply([],d.trechos.map(function(t){return t.g;})),la=pts.map(function(p){return p[0];}),lo=pts.map(function(p){return p[1];});
+  var s=Math.min.apply(0,la),n=Math.max.apply(0,la),w=Math.min.apply(0,lo),e=Math.max.apply(0,lo),cy=(s+n)/2,cx=(w+e)/2,kx=Math.cos(cy*Math.PI/180);
+  var k=Math.min(W*.9/Math.max((e-w)*kx,.0015),H*.88/Math.max(n-s,.0015)),X=function(p){return [W/2+(p[1]-cx)*kx*k,H/2-(p[0]-cy)*k];};
+  var path=function(g){return 'M'+g.map(function(p){var q=X(p);return q[0].toFixed(1)+' '+q[1].toFixed(1);}).join('L');},mpx=k/111195,lw=Math.max(5,Math.min(16,9*mpx));
+  var dentro=function(g){return g.some(function(p){var q=X(p);return q[0]>-60&&q[0]<W+60&&q[1]>-60&&q[1]<H+60;});};
+  var segs=Object.values(VP.seg).filter(function(x){return dentro(x.g);}),h='';
+  h+=segs.map(function(x){return '<path d="'+path(x.g)+'" stroke="#8b929c" stroke-width="'+(lw+2)+'"/>';}).join('')+segs.map(function(x){return '<path d="'+path(x.g)+'" stroke="#fff" stroke-width="'+lw+'"/>';}).join('');
+  h+=d.trechos.map(function(t){return '<path d="'+path(t.g)+'" stroke="'+VP_COR[t.t]+'" stroke-width="'+lw+'"/>';}).join('');
+  var ocup=[],mk=gs.filter(function(g){return g.num;}).map(function(g){var t=g.tre.slice().sort(function(a,b){return Math.hypot(X(a.g[0])[0]-W/2,X(a.g[0])[1]-H/2)-Math.hypot(X(b.g[0])[0]-W/2,X(b.g[0])[1]-H/2);})[0].g,i=Math.floor(t.length/2),a=X(t[i-1]||t[0]),b=X(t[i]),x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;for(var q=0;q<3;q++)ocup.push([x,y]);return '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="9" fill="#0B2F5C" stroke="#fff" stroke-width="1.5"/><text x="'+x.toFixed(1)+'" y="'+(y+3.8).toFixed(1)+'" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">'+g.num+'</text>';}).join('');
+  // nomes: tenta cada quadra da rua, da mais central para a borda, até achar um lugar livre
+  var cand={},pint={};d.trechos.forEach(function(t){pint[t.n]=1;});
+  segs.concat(d.trechos).forEach(function(x){if(x.n==='Via sem nome')return;for(var i=1;i<x.g.length;i++){var a=X(x.g[i-1]),b=X(x.g[i]),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,c=Math.hypot(b[0]-a[0],b[1]-a[1]);if(mx<60||mx>W-60||my<24||my>H-24||c<12)continue;(cand[x.n]=cand[x.n]||[]).push({c:Math.min(c,60)-Math.hypot(mx-W/2,my-H/2)*.3,x:mx,y:my,a:Math.atan2(b[1]-a[1],b[0]-a[0])});}});
+  var txt=Object.keys(cand).sort(function(a,b){return (pint[b]||0)-(pint[a]||0);}).map(function(nm){
+    var meio=nm.length*2.8,bom=null,cs=cand[nm].sort(function(a,b){return b.c-a.c;});
+    var pts=function(r){var o=[],s=lw/2+7,ang=r.a;if(ang>Math.PI/2)ang-=Math.PI;if(ang<=-Math.PI/2)ang+=Math.PI;for(var u=-1;u<=1;u+=.2)o.push([r.x+Math.cos(ang)*meio*u+Math.sin(ang)*s,r.y+Math.sin(ang)*meio*u-Math.cos(ang)*s]);r.g=ang*180/Math.PI;return o;};
+    for(var i=0;i<cs.length&&!bom;i++){var p=pts(cs[i]);if(p.every(function(z){return ocup.every(function(o){return Math.hypot(o[0]-z[0],o[1]-z[1])>12;});}))bom=[cs[i],p];}
+    if(!bom){if(!pint[nm])return '';bom=[cs[0],pts(cs[0])];}
+    ocup=ocup.concat(bom[1]);var r=bom[0];return '<text transform="translate('+r.x.toFixed(1)+' '+r.y.toFixed(1)+') rotate('+r.g.toFixed(1)+')" dy="'+(-lw/2-3).toFixed(1)+'" text-anchor="middle" font-size="10.5"'+(pint[nm]?' font-weight="700"':'')+' stroke="#fff" stroke-width="3" paint-order="stroke" fill="#111">'+_prcEsc(nm)+'</text>';}).join('');
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block;border:1px solid #333" font-family="Arial,sans-serif"><rect width="'+W+'" height="'+H+'" fill="#fff"/><g fill="none" stroke-linecap="round" stroke-linejoin="round">'+h+'</g>'+txt+mk+'<g transform="translate('+(W-28)+' 40)"><path d="M0 -22L8 6L0 0L-8 6Z" fill="#111"/><text y="20" text-anchor="middle" font-size="12" font-weight="700">N</text></g></svg>';
+}
+async function vpImprimir(){
+  var d=vpColeta();if(!d.regiao||!d.setor||!d.trechos.length){vpMsg('Informe região e setor e pinte pelo menos uma rua antes de imprimir.',true);return;}
+  if(VP.map&&window.L){vpEnquadra();try{await vpRede();}catch(e){}}
+  var gs=vpGrupos(d.trechos,d.ruas),n=0;gs.forEach(function(g){if(g.on&&String(g.obs||'').trim())g.num=++n;});
+  var lg=function(c,t){return '<span style="display:inline-flex;align-items:center;gap:5px;margin-right:16px"><i style="display:inline-block;width:22px;height:9px;background:'+c+'"></i>'+t+'</span>';},td='border:1px solid #999;padding:3px 6px;';
+  var cab='<div style="display:flex;align-items:center;gap:12px;border-bottom:2px solid #0052A2;padding-bottom:2mm;margin-bottom:2mm"><img src="'+SISEP_LOGO+'" alt="" style="height:14mm"><div style="flex:1;text-align:center"><div style="font-size:8pt;font-weight:700;color:#1a3a6b">PREFEITURA MUNICIPAL DE CAMPO GRANDE – MS · SISEP</div><div style="font-size:7.5pt;color:#444">DIVISÃO DE MANUTENÇÃO DE VIAS NÃO PAVIMENTADAS – DIMAVIN</div><div style="font-size:15pt;font-weight:700">'+_prcEsc(vpTitulo(d))+'</div></div><img src="'+DIMAVIN_LOGO+'" alt="" style="height:14mm"></div>';
+  var inf='<div style="font-size:9pt;margin-bottom:2mm"><b>Data:</b> '+(d.data?_prcEsc(fmtDataBR(d.data)):'—')+' &nbsp; <b>Bairro:</b> '+_prcEsc(d.bairro||'—')+' &nbsp; <b>Equipe:</b> '+_prcEsc(d.equipe||'A definir')+'</div>';
+  vpEl('vp-print').innerHTML='<div style="font-family:Arial,sans-serif;color:#000;min-width:900px">'+cab+inf+vpSVG(d,gs)
+   +'<div style="font-size:9pt;margin-top:2mm;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px"><span>'+lg(VP_COR.m,'Com material')+lg(VP_COR.r,'Só reconformação')+'</span><span>'+vpTotTxt(gs)+'</span></div><div style="font-size:6.5pt;color:#666">Traçado das ruas: © OpenStreetMap</div>'
+   +'<div style="page-break-before:always;break-before:page;padding-top:4mm"></div>'+cab+inf
+   +'<table style="width:100%;border-collapse:collapse;font-size:9pt"><thead><tr style="background:#e8eef6">'+['Nº','Rua','Serviço','Extensão','Viagens (12 m³)','Material','Observação'].map(function(x){return '<th style="'+td+'text-align:left">'+x+'</th>';}).join('')+'</tr></thead><tbody>'
+   +gs.map(function(g){return '<tr style="break-inside:avoid"><td style="'+td+'">'+(g.num||'')+'</td><td style="'+td+'"><b>'+_prcEsc(g.n)+'</b></td><td style="'+td+'"><i style="display:inline-block;width:12px;height:9px;background:'+VP_COR[g.t]+'"></i> '+VP_TIPO[g.t]+'</td><td style="'+td+'">'+vpFmt(g.e)+' m</td><td style="'+td+'">'+(g.t==='m'?(+g.v?vpFmt(g.v):'a definir'):'—')+'</td><td style="'+td+'">'+(g.t==='m'?(+g.v?vpFmt(g.v*VP_M3)+' m³':'a definir'):'—')+'</td><td style="'+td+'">'+(g.num?_prcEsc(g.obs):'')+'</td></tr>';}).join('')
+   +'</tbody></table><div style="font-size:9pt;margin-top:3mm">'+vpTotTxt(gs)+'</div>'+(d.obs?'<div style="font-size:9pt;margin-top:3mm;white-space:pre-wrap"><b>Observação geral:</b> '+_prcEsc(d.obs)+'</div>':'')+'<div style="margin-top:14mm">'+ciDocAssinatura()+'</div></div>';
+  vpEl('vp-print-modal').style.display='flex';
+}
+
 const DB_NAME = 'DIMAVIN_DB';
 const DB_VERSION = 4;
-const STORES = ['falacg','oficios','programacao','relatorio_foto','ctrl_servicos','sol060','ofc_scans','equipes','funcionarios','materiais','composicoes','despesas','ci','ssi','documentos038','documentos059','documentos100','documentos107','documentos109','setores','app_config','saideiras','req_abastecimento','sol_almoxarifado','orcamentos','indenizacoes','receb060','soc060','pracas','dispositivos','previsoes','orc_despesas','orc_fornecedores','orc_pagamentos','biblioteca','diario_bordo','patio_caminhoes','patio_cimento','documentosConsórcio','ata_catalogo','processo_etp','vale_transporte','boletim_equipamento','bocas_lobo'];
+const STORES = ['falacg','oficios','programacao','relatorio_foto','ctrl_servicos','sol060','ofc_scans','equipes','funcionarios','materiais','composicoes','despesas','ci','ssi','documentos038','documentos059','documentos100','documentos107','documentos109','setores','app_config','saideiras','req_abastecimento','sol_almoxarifado','orcamentos','indenizacoes','receb060','soc060','pracas','dispositivos','previsoes','orc_despesas','orc_fornecedores','orc_pagamentos','biblioteca','diario_bordo','patio_caminhoes','patio_cimento','documentosConsórcio','ata_catalogo','processo_etp','vale_transporte','boletim_equipamento','prog_vias'];
 
 const LOCAL_STORES = []; // fotos/scans agora no Supabase Storage
 const SUPABASE_URL = 'https://vvcfblxwiyzewajknrjc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_sErg2uBzXXS7C1jDFBjCfw_GTfb54lt';
-const SYSTEM_VERSION = '20261230-1';
+const SYSTEM_VERSION = '20261230-2';
 /* Autoatualizacao: se o servidor tiver uma versao mais nova que a que esta rodando
    (ex.: app instalado servindo build antigo do cache do carregador), atualiza o
    cache do carregador e recarrega sozinho. Evita loop com flag de sessao. */
@@ -4247,7 +4553,7 @@ function _loadScriptOnce(src){
     document.head.appendChild(s);
   });
 }
-const XLS_LABELS={falacg:'Fala CG',oficios:'Oficios',programacao:'Programacao',relatorio_foto:'Rel Fotografico',ctrl_servicos:'Ctrl Servicos',sol060:'Sol 060',ofc_scans:'Oficios Scans',equipes:'Equipes',funcionarios:'Funcionarios',materiais:'Materiais',composicoes:'Composicoes',despesas:'Despesas',ci:'CI',ssi:'SSI',documentos038:'Doc ATA 038',documentos059:'Doc ATA 059',documentos100:'Doc ATA 100',documentos107:'Doc ATA 107',documentos109:'Doc ATA 109',setores:'Setores',app_config:'Config App',saideiras:'Saideiras',req_abastecimento:'Req Abastecimento',sol_almoxarifado:'Sol Almoxarifado',orcamentos:'Orcamentos',indenizacoes:'Indenizacoes',dispositivos:'Dispositivos',previsoes:'Previsoes',orc_despesas:'Orc Despesas',orc_fornecedores:'Orc Fornecedores',orc_pagamentos:'Orc Pagamentos',biblioteca:'Biblioteca',diario_bordo:'Diario de Bordo',patio_caminhoes:'Patio Caminhoes',patio_cimento:'Patio Cimento'};
+const XLS_LABELS={prog_vias:'Mapa de Vias',falacg:'Fala CG',oficios:'Oficios',programacao:'Programacao',relatorio_foto:'Rel Fotografico',ctrl_servicos:'Ctrl Servicos',sol060:'Sol 060',ofc_scans:'Oficios Scans',equipes:'Equipes',funcionarios:'Funcionarios',materiais:'Materiais',composicoes:'Composicoes',despesas:'Despesas',ci:'CI',ssi:'SSI',documentos038:'Doc ATA 038',documentos059:'Doc ATA 059',documentos100:'Doc ATA 100',documentos107:'Doc ATA 107',documentos109:'Doc ATA 109',setores:'Setores',app_config:'Config App',saideiras:'Saideiras',req_abastecimento:'Req Abastecimento',sol_almoxarifado:'Sol Almoxarifado',orcamentos:'Orcamentos',indenizacoes:'Indenizacoes',dispositivos:'Dispositivos',previsoes:'Previsoes',orc_despesas:'Orc Despesas',orc_fornecedores:'Orc Fornecedores',orc_pagamentos:'Orc Pagamentos',biblioteca:'Biblioteca',diario_bordo:'Diario de Bordo',patio_caminhoes:'Patio Caminhoes',patio_cimento:'Patio Cimento'};
 /* Publica o catálogo de itens/saldos das ATAs no Supabase (store ata_catalogo)
    para o Agente de WhatsApp consultar o comando "saldo". Republicar após mudar ATA. */
 async function publicarCatalogoWpp(btn){}
@@ -4625,9 +4931,9 @@ function onBairro(input, regId){
 }
 
 const PERMS={
-  g:['dash','rf','cs','falacg','oficios','ci','ssi','said','reqab','solalm','dboard','orc','indeniz','bib','marmitex','prog','mapa','patio','adm','cfg'],
-  a:['dash','rf','cs','falacg','ci','ssi','said','reqab','solalm','dboard','orc','indeniz','bib','marmitex','prog','mapa','patio'],
-  b:['dash','oficios','ci','ssi','said','reqab','solalm','dboard','orc','indeniz','bib','marmitex','prog','mapa','patio'],
+  g:['dash','rf','cs','falacg','oficios','ci','ssi','said','reqab','solalm','dboard','orc','indeniz','bib','marmitex','prog','vias','mapa','patio','adm','cfg'],
+  a:['dash','rf','cs','falacg','ci','ssi','said','reqab','solalm','dboard','orc','indeniz','bib','marmitex','prog','vias','mapa','patio'],
+  b:['dash','oficios','ci','ssi','said','reqab','solalm','dboard','orc','indeniz','bib','marmitex','prog','vias','mapa','patio'],
 };
 ['g','a','b'].forEach(function(r){ if(PERMS[r]&&PERMS[r].indexOf('proc')<0) PERMS[r].push('proc'); if(PERMS[r]&&PERMS[r].indexOf('dpop')<0) PERMS[r].push('dpop'); if(PERMS[r]&&PERMS[r].indexOf('vt')<0) PERMS[r].push('vt'); if(PERMS[r]&&PERMS[r].indexOf('boletim')<0) PERMS[r].push('boletim'); });
 const HOMES={g:'dash',a:'cs',b:'oficios'};
@@ -5440,6 +5746,7 @@ function go(pg){
   if(pg==='a089') ataRender('089');
   if(pg==='acons') ataRender('cons');
   if(pg==='cfg') renderCfgStats();
+  if(pg==='vias') vpInit();
   if(pg==='said'){ saidInit(); saidRenderLista(); }
   if(pg==='patio'){ patioInit(); }
   if(pg==='boletim'){ boletimRender(); }
@@ -15710,14 +16017,14 @@ let _cfgPastas=[...CFG_PASTAS_DEFAULT.map(p=>({...p}))];
 /* Usuários — estado editável */
 let CFG_USERS=[
   {idx:0,nome:(''+RESP.nome+''),cargo:'Gestor',role:'g',email:'',
-   modulos:['dash','rf','cs','falacg','oficios','prog','mapa','patio','adm','cfg']},
+   modulos:['dash','rf','cs','falacg','oficios','prog','vias','mapa','patio','adm','cfg']},
   {idx:1,nome:'Técnico A',cargo:'Adm. Técnico',role:'a',email:'',
    modulos:['dash','rf','cs','falacg','prog','mapa','orc','indeniz','bib']},
   {idx:2,nome:'Técnico B',cargo:'Adm. Técnico',role:'b',email:'',
    modulos:['dash','oficios','prog','mapa','orc','indeniz','bib']},
 ];
-const ALL_MODULOS=['dash','rf','cs','falacg','oficios','ci','ssi','said','reqab','solalm','dboard','orc','indeniz','bib','marmitex','prog','mapa','patio','dpop','vt','adm','cfg'];
-const MOD_LABELS={'dash':'Dashboard','rf':'Rel. Fotográfico','cs':'Ctrl. Serviços','a60':'ATA 038','a059':'ATA 059','a100':'ATA 100','a107':'ATA 107','a109':'ATA 109','a005':'ATA 005','a006':'ATA 006','a009':'ATA 009','a019':'ATA 019','a020':'ATA 020','a072':'ATA 072','a089':'ATA 089','acons':'ATA Consórcio','falacg':'Fala CG','oficios':'Ofícios','ci':'C.I.','ssi':'S.S.I.','said':'Saideiras','reqab':'Req. Abastecimento','solalm':'Sol. Almoxarifado','resumo':'Resumo Geral','prog':'Programação','said':'Saideiras','reqab':'Req. Abastecimento','solalm':'Sol. Almoxarifado','dboard':'Diário de Bordo','orc':'Orçamentos','indeniz':'Indenização Transp.','bib':'Biblioteca','marmitex':'Req. Almoço','mapa':'Mapa','pcrit':'Pontos Críticos','patio':'Pátio','dpop':'Dados Populacionais','proc':'Processo · ETP','vt':'Vale Transporte','adm':'Área Admin.','cfg':'Configurações'};
+const ALL_MODULOS=['dash','rf','cs','falacg','oficios','ci','ssi','said','reqab','solalm','dboard','orc','indeniz','bib','marmitex','prog','vias','mapa','patio','dpop','vt','adm','cfg'];
+const MOD_LABELS={'vias':'Mapa de Vias','dash':'Dashboard','rf':'Rel. Fotográfico','cs':'Ctrl. Serviços','a60':'ATA 038','a059':'ATA 059','a100':'ATA 100','a107':'ATA 107','a109':'ATA 109','a005':'ATA 005','a006':'ATA 006','a009':'ATA 009','a019':'ATA 019','a020':'ATA 020','a072':'ATA 072','a089':'ATA 089','acons':'ATA Consórcio','falacg':'Fala CG','oficios':'Ofícios','ci':'C.I.','ssi':'S.S.I.','said':'Saideiras','reqab':'Req. Abastecimento','solalm':'Sol. Almoxarifado','resumo':'Resumo Geral','prog':'Programação','said':'Saideiras','reqab':'Req. Abastecimento','solalm':'Sol. Almoxarifado','dboard':'Diário de Bordo','orc':'Orçamentos','indeniz':'Indenização Transp.','bib':'Biblioteca','marmitex':'Req. Almoço','mapa':'Mapa','pcrit':'Pontos Críticos','patio':'Pátio','dpop':'Dados Populacionais','proc':'Processo · ETP','vt':'Vale Transporte','adm':'Área Admin.','cfg':'Configurações'};
 
 async function cfgAdmRender(){
   aplicarDisplayNames();
@@ -15762,7 +16069,7 @@ async function cfgAdmRender(){
 const MOD_GROUPS=[
   {t:'Painel',ms:['dash']},
   {t:'Financeiro',ms:[]},
-  {t:'Serviços do Setor',ms:['rf','cs','falacg','oficios','prog','mapa','dpop']},
+  {t:'Serviços do Setor',ms:['rf','cs','falacg','oficios','prog','vias','mapa','dpop']},
   {t:'Serviços Internos',ms:['ci','ssi','said','reqab','solalm','marmitex','dboard','patio','indeniz','orc','vt']},
   {t:'Processos',ms:[]},
   {t:'Geral',ms:['resumo','bib']},
